@@ -12,6 +12,6 @@
  * While these are empty, the shop keeps showing the original built-in products.
  */
 window.MONI_CONFIG = {
-    SUPABASE_URL: 'htts://aphnjinqjgwuybgifhbn.supabase.co',
+    SUPABASE_URL: 'https://aphnjinqjgwuybgifhbn.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_EEMaQcu70UrfKYvwGmk2Ow_Dpqn43hY'
 };
