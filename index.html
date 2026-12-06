@@ -2408,6 +2408,44 @@
                 grid-template-columns: 1fr
             }
         }
+        /* --- Added for the admin-managed catalog --- */
+        .product-desc {
+            font-size: .85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: -4px 0 12px;
+            white-space: pre-line;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden
+        }
+
+        .catalog-status {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-secondary);
+            font-size: .95rem;
+            line-height: 1.8
+        }
+
+        .catalog-status .btn-primary {
+            margin-top: 16px
+        }
+
+        .cart-item-unavailable {
+            opacity: .55
+        }
+
+        .cart-item-unavailable .cart-item-details p {
+            color: #c0392b
+        }
+
+        .btn-complete-order:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
     </style>
 </head>
 
@@ -2826,61 +2864,92 @@
             </svg></div>
     </a>
 
+    <script src="config.js"></script>
+    <script src="js/catalog-data.js"></script>
     <script>
-        const skinSubcategories = [{
-            name: "For Your Skin", description: "skin care family", img: "skinn.jpeg", products:
-                [{ name: "سيرم الهيالورونيك والنيسانيميد للبشرة الحساسة والجافة", img: "serum3.jpeg", contain: true, sizes: [{ label: "50 مل", price: 170 }], },
-                { name: "سيرم غني بالسالسيلك اسيد والنياسيناميد والهيالورونيك اسيد، مناسب للبشرة الدهنية ويساعد على ترطيبها وتنقيتها.", img: "serum1.jpeg", contain: true, sizes: [{ label: "50 مل", price: 180 }], },
-                { name: "سيرم الهيالورونيك اسيد لكل انواع البشرة", img: "serum2.jpeg", contain: true, sizes: [{ label: "50 مل", price: 150 }, { label: "125 مل", price: 300 }], },
-                { name: "غسول للبشرة الحساسة والجافة غني ببروتين اللبن والبانثينول مع الهيالورونيك اسيد والنياسيناميد، يساعد على ترطيب وتهدئة البشرة.", img: "wash1.jpeg", contain: true, sizes: [{ label: "200 مل", price: 200 }], },
-                { name: "غسول بحمض السالسيلك والنياسيناميد للبشرة الدهنية والمختلطة، ينظم إفراز الدهون وينظف المسام بعمق بالاضافة لاحتوائه على نسبة من زيت اللافندر لمحاربة البكتيريا المسببة للحبوب وحماية البشرة", img: "wash2.jpeg", contain: true, sizes: [{ label: "200 مل", price: 200 }], },
-                { name: "غسول للبشرة الدهنية والمختلطة الحتوية على الحبوب ، يحتوي على حمض السالسيلك مع زيت شجرة الشاي والنعناع لتهدئة البشرة وتنقية المسام.", img: "wash3.jpeg", contain: true, sizes: [{ label: "200 مل", price: 200 }], },
-                { name: "كريم البشرة لكل انواع البشرة غني بالهيالورونيك اسيد و النيسانيميد وزيت اللوز الحلو وجوز الهند و فيتامين E\n والبانثينول", img: "hand3.jpeg", contain: true, sizes: [{ label: "65 مل", price: 65 }, { label: "150 مل", price: 110 }], },
-                { name: "كريم لليدين غني بزيت جوز الهند وفيتامين \nE والبانثينول والجلسرين، يساعد على ترطيب اليدين بعمق ويعيد لهما النعومة.", img: "hand1.jpeg", contain: true, sizes: [{ label: "65 مل", price: 45 }, { label: "150 مل", price: 75 }], },
-                { name: "بادي لوشن وكريم ايدين برائحة التوت", img: "hand2.jpeg", contain: true, sizes: [{ label: "120 مل", price: 60 }, { label: "250 مل", price: 95 }], }]
-        }];
+        /* ---------- Product catalog (loaded from Supabase; built-in data only until Supabase is configured) ---------- */
+        let skinSubcategories = [], hairSubcategories = [], bodySubcategories = [], babyProducts = [], bestSellers = [];
+        const CATALOG_CACHE_KEY = 'moni_catalog_cache_v1';
+        let catalogState = 'loading', catalogIsLive = false, catalogRowsJson = '', currentSubcollection = null;
 
-        const hairSubcategories = [{
-            name: "مجموعة العناية بالشعر برائحة الفراولة", description: "شامبوهات وبلسمات برائحة الفراولة + حمامات كريم للعناية العميقة\nتركيبة طبيعية غنية بخلاصة الصبار وفيتامين E", img: "Collection.jpeg", products:
-                [{ name: "شامبو موني برائحة الفراولة غني بخلاصة الصبار وفيتامين E", img: "sampoosrawberry.jpeg", sizes: [{ label: "1 لتر", price: 145 }, { label: "500 مل", price: 90 }] },
-                { name: "بلسم غني بزيت الأرجان وجوز الهند والجوجوبا وزبدة الشيا لإعطاء شعرك النعومة والترطيب، مدعوم بفيتامين E", img: "conditioner.jpeg", sizes: [{ label: "1 لتر", price: 145 }, { label: "500 مل", price: 90 }] },
-                { name: "حمام كريم موني برائحة الفراولة غني بزبدة الشيا وزيت الارجان وزيت جوز الهند وخلاصة الصبار", img: "hairmask.jpeg", sizes: [{ label: "500 جم", price: 145 }, { label: "250 جم", price: 90 }] },
-                { name: "ليف ان برائحة الفراولة غني بزيت الأرغان والجوجوبا وجوز الهند", img: "leavein.jpeg", sizes: [{ label: "500 مل", price: 110 }] }]
-        }, {
-            name: "مجموعة العناية بالشعر برائحة جوز الهند", description: "شامبوهات وبلسمات برائحة جوز الهند + حمامات كريم للعناية العميقة\nتركيبة طبيعية غنية بخلاصة الصبار وفيتامين E", img: "coconuts.jpeg", products: [{ name: "شامبو موني برائحة جوز الهند غني بخلاصة الصبار وفيتامين E", img: "coconut1.jpeg", sizes: [{ label: "1 لتر", price: 145 }, { label: "500 مل", price: 90 }] },
-            { name: "بلسم غني بزيت الأرجان وجوز الهند والجوجوبا وزبدة الشيا لإعطاء شعرك النعومة والترطيب، مدعوم بفيتامين E", img: "conditioner.jpeg", sizes: [{ label: "1 لتر", price: 145 }, { label: "500 مل", price: 90 }] },
-            { name: "حمام كريم موني برائحة جوز الهند غني بزبدة الشيا وزيت الارجان وزيت جوز الهند وخلاصة الصبار", img: "coconut3.jpeg", sizes: [{ label: "500 جم", price: 145 }, { label: "250 جم", price: 90 }] }]
-        }, {
-            name: "سيروم الشعر", description: "تركيبة خفيفة تغذي الشعر وتحميه من التقصف والهيشان", img: "serumm.jpeg", products:
-                [{ name: "سيروم للشعر\n بفيتامين \u200EE", img: "serumm.jpeg", sizes: [{ label: "125 مل", price: 300 }, { label: "50 مل", price: 150 }] }]
-        }, {
-            name: "مجموعة الشعر التالف المجهد", description: "مجموعة مصممة خصيصًا لإصلاح الشعر التالف وتستعيد نعومته", img: "samp.jpeg", products:
-                [{ name: "شامبو سالفيت فري غني ببروتين القمح وزيت الأرغان", img: "mask1.jpeg", sizes: [{ label: "500 مل", price: 235 }, { label: "250 مل", price: 135 }] },
-                { name: "شامبو سالفيت فري برائحة الياسمين بخلاصة فيتامين E", img: "mask2.jpeg", sizes: [{ label: "500 مل", price: 235 }, { label: "250 مل", price: 135 }] },
-                { name: "حمام كريم غني ببروتين القمح وزيت النخاع وزيت الأرغان وزيت الزيتون وزيت ديل الحصان وزيت الروزميري وبانثينول", img: "mask3.jpeg", sizes: [{ label: "500 جم", price: 250 }, { label: "250 جم", price: 150 }, { label: "150 جم", price: 100 }] }]
-        },
-        {
-            name: "Moni Anti-Dandruff Shampoo", description: "شامبو موني ضد القشرة غني بزيت النعناع و زيت شجرة الشاي والمواد الفعالة للقضاء على القشرة", img: "sulfatte.jpeg", products:
-                [{ name: "شامبو موني ضد القشرة", img: "sulfatte.jpeg", sizes: [{ label: "250 مل", price: 145 }, { label: "120 مل", price: 90 }] }]
-        }]
-        const bodySubcategories = [{
-            name: "Shower Gel Moni", description: "🌸 Moni Shower Gel 🌸\nلمسة انتعاش تدوم\nنعومة وانتعاش في كل شاور", img: "showergel.jpeg", products:
-                [{ name: "برائحة الفراولة", price: 85, img: "strawberry.jpeg", contain: true }, { name: "برائحة العود", price: 85, img: "3od.jpeg", contain: true },
-                { name: "برائحة التوت", price: 85, img: "berry.jpeg", contain: true }, { name: "برائحة جوز الهند", price: 85, img: "coconut.jpeg", contain: true },
-                { name: "برائحة الياسمين", price: 85, img: "jasmen.jpeg", contain: true }]
-        }, { name: "Moni Roll-on", description: "Natural Ingredients ☘️\nمزيل عرق رول اون موني\nمكونات طبيعية\nغنية بزيت السمسم وخلاصة الصبار", img: "deodrants.jpeg", products: [{ name: "مزيل عرق فانيلا كوكونت 70 مل", price: 60, img: "deovanillacoconut.jpeg", contain: true }, { name: "مزيل عرق فيكتوريا سيكريت", price: 60, img: "victoriasecret.jpeg", contain: true }, { name: "مزيل عرق فراولة", price: 60, img: "deostrawberry.jpeg", contain: true }, { name: "pink sugar مزيل عرق", price: 60, img: "pinksugar.jpeg", contain: true }, { name: "مزيل عرق هوجو", price: 60, img: "hugo.jpeg", contain: true }, { name: "مزيل عرق برائحة الوان ميلون", price: 60, img: "melon.jpeg", contain: true }] },
-        { name: "Body Splash", description: "ريحة ثابتة وانتعاش يفضل معاكي طول اليوم", img: "splash.jpeg", products: [{ name: "بادي سبلاش بينك شوجر", img: "pink.jpeg", sizes: [{ label: "250 مل", price: 110 }, { label: "120 مل", price: 75 }, { label: "70 مل", price: 50 }] }, { name: "بادي سبلاش فيكتوريا سيكريت", img: "bodysplashvectoria.jpeg", sizes: [{ label: "250 مل", price: 110 }, { label: "120 مل", price: 75 }, { label: "70 مل", price: 50 }] }, { name: "بادي سبلاش برائحة الياسمين", img: "jasmine.jpeg", sizes: [{ label: "250 مل", price: 110 }, { label: "120 مل", price: 75 }, { label: "70 مل", price: 50 }] }, { name: "بادي سبلاش سكسي ليدي", img: "sexylady.jpeg", sizes: [{ label: "250 مل", price: 110 }, { label: "120 مل", price: 75 }, { label: "70 مل", price: 50 }] }] }];
-        const babyProducts =
-            [{ name: "Ninosan Disaper Cream\nكريمٍ حفاض غني ب بروتين اللبن وخلاصة الكاموميل لبشرة صحية لطفلك", discription: "ك", img: "ninosan.jpeg", sizes: [{ label: "100 مل", price: 60 }] }];
+        function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+        function cssUrl(u) { return String(u || '').replace(/["'\\()\s<>]/g, m => encodeURIComponent(m)) }
+        function oldPriceOf(price, discount) { return discount > 0 ? Math.round(price / (1 - discount / 100)) : null }
+        function supabaseConfigured() { const c = window.MONI_CONFIG || {}; return !!(c.SUPABASE_URL && c.SUPABASE_PUBLISHABLE_KEY) }
+        async function supabaseGet(path) {
+            const c = window.MONI_CONFIG, key = c.SUPABASE_PUBLISHABLE_KEY, headers = { apikey: key, Accept: 'application/json' };
+            if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key;
+            const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
+            try {
+                const r = await fetch(c.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/' + path, { headers, signal: ctrl.signal, cache: 'no-store' });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return await r.json();
+            } finally { clearTimeout(timer) }
+        }
+        function mapProductRow(r) {
+            const p = { id: r.id, name: r.name, img: r.image_url || '', contain: !!r.image_contain, description: r.description || '', discount: r.discount_percent == null ? 50 : Number(r.discount_percent) };
+            if (Array.isArray(r.sizes) && r.sizes.length) p.sizes = r.sizes.map(s => ({ label: String(s.label), price: Number(s.price) }));
+            if (r.price != null) p.price = Number(r.price);
+            return p;
+        }
+        function applyRows(products, subs) {
+            const buildSubs = cat => subs.filter(s => s.category === cat).map(s => ({
+                id: s.id, name: s.name, description: s.description || '', img: s.image_url || '',
+                products: products.filter(p => p.category === cat && Array.isArray(p.subcategory_ids) && p.subcategory_ids.includes(s.id)).map(mapProductRow)
+            })).filter(s => s.products.length > 0);
+            skinSubcategories = buildSubs('skin'); hairSubcategories = buildSubs('hair'); bodySubcategories = buildSubs('body');
+            babyProducts = products.filter(p => p.category === 'baby').map(mapProductRow);
+            bestSellers = products.filter(p => p.is_best_seller).map(mapProductRow);
+        }
+        function applyBundled() {
+            const c = window.MONI_LEGACY_CATALOG || {};
+            skinSubcategories = c.skinSubcategories || []; hairSubcategories = c.hairSubcategories || []; bodySubcategories = c.bodySubcategories || [];
+            babyProducts = c.babyProducts || []; bestSellers = c.bestSellers || [];
+        }
+        function catalogStatusHtml() {
+            if (catalogState === 'loading') return '<div class="catalog-status">Loading products…</div>';
+            if (catalogState === 'error') return '<div class="catalog-status">We couldn\'t load the products. Please check your internet connection.<br><button class="btn-primary" onclick="loadCatalog()">Try again</button></div>';
+            return '<div class="catalog-status">No products here yet.</div>';
+        }
+        function refreshVisibleCatalog() {
+            renderProducts(bestSellers, 'best-sellers-grid');
+            if (currentPage === 'skin' || currentPage === 'hair' || currentPage === 'body' || currentPage === 'baby') renderCategoryPage(currentPage);
+            else if (currentPage === 'subcollection' && currentSubcollection) {
+                const list = currentSubcollection.parent === 'skin' ? skinSubcategories : currentSubcollection.parent === 'hair' ? hairSubcategories : bodySubcategories;
+                const sub = list.find(s => s.id && s.id === currentSubcollection.id);
+                if (sub) renderProducts(sub.products, 'subcollection-products'); else document.getElementById('subcollection-products').innerHTML = catalogStatusHtml();
+            } else if (currentPage === 'cart') renderCartItems();
+            updateCartBadge();
+            setTimeout(initScrollReveal, 60);
+        }
+        async function loadCatalog() {
+            if (!supabaseConfigured()) { applyBundled(); catalogState = 'ready'; refreshVisibleCatalog(); return }
+            if (catalogState === 'error') { catalogState = 'loading'; refreshVisibleCatalog() }
+            try {
+                const [products, subs] = await Promise.all([
+                    supabaseGet('products?select=id,name,description,image_url,image_contain,category,subcategory_ids,price,sizes,discount_percent,is_best_seller,sort_order&is_active=eq.true&order=sort_order.asc,created_at.asc'),
+                    supabaseGet('subcategories?select=id,category,name,description,image_url,sort_order&is_active=eq.true&order=sort_order.asc,name.asc')
+                ]);
+                const json = JSON.stringify([products, subs]);
+                catalogIsLive = true;
+                reconcileCart(products);
+                try { localStorage.setItem(CATALOG_CACHE_KEY, json) } catch (e) { }
+                if (json !== catalogRowsJson || catalogState !== 'ready') { catalogRowsJson = json; applyRows(products, subs); catalogState = 'ready'; refreshVisibleCatalog() } else updateCartBadge();
+            } catch (err) {
+                console.error('Moni Natural: could not load products', err);
+                if (catalogState !== 'ready') { catalogState = 'error'; refreshVisibleCatalog() }
+            }
+        }
+        function startCatalog() {
+            if (supabaseConfigured()) {
+                try { const cached = localStorage.getItem(CATALOG_CACHE_KEY); if (cached) { const [p, s] = JSON.parse(cached); applyRows(p, s); catalogRowsJson = cached; catalogState = 'ready' } } catch (e) { }
+            }
+            refreshVisibleCatalog();
+            loadCatalog();
+        }
 
-        const bestSellers =
-            [{ name: "مجموعة البشرة الحساسة الغسول والسيروم", price: 370, img: "dandrufpackage.jpeg" },
-            { name: "مجموعة الشعر الجاف والمجهد\nحمام الكريم بالنخاع وبروتين القمح\nوشامبو سالفيت فري بخلاصة الصبار والبانثينول وزيت الارجان ", price: 370, img: "samp.jpeg" },
-            { name: "وزيت الارجان للشعر E سيروم فيتامين", img: "serume.jpeg", sizes: [{ label: "125 مل", price: 300 }, { label: "50 مل", price: 150 }] },
-            { name: "شامبو موني ضد القشرة بزيت شجرة الشاي والنعناع", price: 30, img: "anti.jpeg", sizes: [{ label: "120 مل", price: 90 }, { label: "250 مل", price: 145 }] },
-            { name: "كريم البشرة الغني بالهيالورنيك والنياسنميد ومرطبات غنية لبشرتك", img: "nia.jpeg", sizes: [{ label: "65 مل", price: 65 }, { label: "150 مل", price: 110 }] }];
-
-        let currentPage = 'home', navStack = [], cardIdCounter = 0, cart = JSON.parse(localStorage.getItem('moni_cart') || '[]');
+        let currentPage = 'home', navStack = [], cardIdCounter = 0, cart = [];
+        try { cart = JSON.parse(localStorage.getItem('moni_cart') || '[]'); if (!Array.isArray(cart)) cart = [] } catch (e) { cart = [] }
         let isPopstate = false;
         window.addEventListener('load', () => { setTimeout(() => document.getElementById('preloader').classList.add('hidden'), 800) });
         window.addEventListener('scroll', () => { document.getElementById('mainHeader').classList.toggle('scrolled', window.scrollY > 30) });
@@ -2888,27 +2957,57 @@
         function closeDrawer() { document.getElementById('mobileMenu').classList.remove('active'); document.getElementById('hamburgerBtn').classList.remove('active'); document.body.style.overflow = '' }
         function switchPage(pn, si) { document.querySelectorAll('.page-section').forEach(s => { s.classList.remove('active'); s.style.display = 'none' }); const t = document.getElementById(pn + '-page'); if (t) { t.style.display = 'block'; void t.offsetWidth; t.classList.add('active'); currentPage = pn; window.scrollTo(0, 0); if (si) { setTimeout(() => { const el = document.getElementById(si); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }) }, 60) } setTimeout(initScrollReveal, 80) } const fab = document.getElementById('mobile-cart-fab'); if (fab) fab.style.display = (pn === 'cart') ? 'none' : 'flex'; if (!isPopstate) { history.pushState({ page: pn }, '', '#' + pn) } isPopstate = false }
         window.addEventListener('popstate', function (e) { isPopstate = true; if (navStack.length > 0) { const prevPage = navStack.pop(); switchPage(prevPage) } else { if (currentPage !== 'home') { switchPage('home') } else { window.history.back() } } });
-        function saveCart() { localStorage.setItem('moni_cart', JSON.stringify(cart)) }
+        function saveCart() { try { localStorage.setItem('moni_cart', JSON.stringify(cart)) } catch (e) { } }
         function goHome() { navStack = []; switchPage('home') }
         function goBackToShop() { navStack = []; switchPage('home', 'categories') }
         function scrollToCollections() { if (currentPage === 'home') { const el = document.getElementById('categories'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }) } else { navStack = []; switchPage('home', 'categories') } }
         function scrollToContact() { if (currentPage === 'home') { const el = document.getElementById('contact'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }) } else { navStack = []; switchPage('home'); setTimeout(scrollToContact, 120) } }
-        function showPage(pn) { navStack.push(currentPage); if (pn === 'skin') renderSubcategories(skinSubcategories, 'skin-subcategories', 'skin'); else if (pn === 'hair') renderSubcategories(hairSubcategories, 'hair-subcategories', 'hair'); else if (pn === 'body') renderSubcategories(bodySubcategories, 'body-subcategories', 'body'); else if (pn === 'baby') renderProducts(babyProducts, 'baby-products'); switchPage(pn) }
-        function showSubcollection(sub, parent) { navStack.push(currentPage); document.getElementById('subcollection-title').textContent = sub.name; document.getElementById('subcollection-description').innerHTML = sub.description.replace(/\n/g, '<br>'); const backBtn = document.getElementById('subcollection-back-btn'); backBtn.onclick = () => switchPage(parent); backBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Back to ' + (parent === 'skin' ? 'Skin Care' : parent === 'hair' ? 'Hair Care' : parent === 'body' ? 'Body Care' : 'Shop'); renderProducts(sub.products, 'subcollection-products'); switchPage('subcollection') }
-        function parseSizeNum(label) { let num = parseInt(label.replace(/[^0-9]/g, '')); if (label.includes('لتر')) num *= 1000; return num }
-        function selectSize(cid, si) { const c = document.getElementById('card-' + cid); if (!c) return; const s = c._sizes[si]; c.querySelectorAll('.size-btn').forEach((b, i) => b.classList.toggle('active', i === si)); const pc = c.querySelector('.price-current'), po = c.querySelector('.price-old'); pc.textContent = s.price + ' LE'; po.textContent = (s.price * 2) + ' LE'; po.style.display = ''; c._selectedSize = si }
-        function createProductCard(product, index, cid) { const wc = product.contain ? 'product-img-wrap product-img-contained' : 'product-img-wrap'; const hs = product.sizes && product.sizes.length > 0; let ip; if (hs) { ip = product.sizes[0].price } else { ip = product.price } const displayOldPrice = ip * 2; let badge = '<span class="product-badge badge-sale">-50%</span>'; let priceH = '<span class="price-current">' + ip + ' LE</span><span class="price-old">' + displayOldPrice + ' LE</span>'; let btnH = `<button class="add-to-cart-btn" onclick="addToCart(${cid})"><svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Add to Cart</button>`; let sizesH = ''; if (hs) { product.sizes.sort((a, b) => parseSizeNum(a.label) - parseSizeNum(b.label)); sizesH = '<div class="size-options">'; product.sizes.forEach((s, i) => { sizesH += '<button class="size-btn' + (i === 0 ? ' active' : '') + '" onclick="selectSize(' + cid + ',' + i + ')">' + '<span class="size-btn-label">' + s.label + '</span><span class="size-btn-price">' + s.price + ' LE</span></button>' }); sizesH += '</div>' } return '<div class="product-card reveal reveal-delay-' + Math.min((index % 4) + 1, 4) + '" id="card-' + cid + '"><div class="' + wc + '"><div class="product-img" style="background-image:url(\'' + product.img + '\');"></div>' + badge + '</div><div class="product-info"><h4>' + product.name + '</h4>' + sizesH + '<div class="product-price-row"><div class="price">' + priceH + '</div>' + btnH + '</div></div></div>' }
-        function renderProducts(products, containerId) { const startId = cardIdCounter; let htmlStr = ''; products.forEach((p, i) => { htmlStr += createProductCard(p, i, cardIdCounter++) }); document.getElementById(containerId).innerHTML = htmlStr; let ri = startId; products.forEach(p => { const c = document.getElementById('card-' + ri); if (c) { c._product = p; c._sizes = p.sizes || null; c._productName = p.name; c._selectedSize = 0 } ri++ }) }
-        function renderSubcategories(subs, containerId, parent) { document.getElementById(containerId).innerHTML = subs.map((sub, i) => '<div class="subcategory-card reveal reveal-delay-' + Math.min(i + 1, 4) + '" data-idx="' + i + '" data-parent="' + parent + '"><div class="subcategory-img-wrap"><div class="subcategory-img" style="background-image:url(\'' + sub.img + '\');"></div><div class="subcategory-img-overlay"></div></div><div class="subcategory-info"><h3>' + sub.name + '</h3><p>' + sub.description.replace(/\n/g, ' ').substring(0, 80) + '...</p><span class="subcategory-count">' + sub.products.length + ' Products</span></div></div>').join('') }
-        function updateCartBadge() { const count = cart.length; document.getElementById('cart-badge-desktop').textContent = count; document.getElementById('cart-badge-mobile').textContent = count; const fabBadge = document.getElementById('cart-badge-fab'); if (fabBadge) fabBadge.textContent = count }
-        function showToast() { const toast = document.getElementById('toast'); toast.classList.add('show'); setTimeout(() => { toast.classList.remove('show') }, 2500) }
-        function addToCart(cid) { const c = document.getElementById('card-' + cid); if (!c || !c._product) return; const p = c._product; let finalName = c._productName || p.name; let finalPrice = p.price; let finalImg = p.img; if (p.sizes && p.sizes.length > 0) { const selected = p.sizes[c._selectedSize || 0]; finalName += ' (' + selected.label + ')'; finalPrice = selected.price } cart.push({ name: finalName, price: finalPrice, img: finalImg }); saveCart(); updateCartBadge(); showToast() }
+        function renderCategoryPage(pn) { if (pn === 'skin') renderSubcategories(skinSubcategories, 'skin-subcategories', 'skin'); else if (pn === 'hair') renderSubcategories(hairSubcategories, 'hair-subcategories', 'hair'); else if (pn === 'body') renderSubcategories(bodySubcategories, 'body-subcategories', 'body'); else if (pn === 'baby') renderProducts(babyProducts, 'baby-products') }
+        function showPage(pn) { navStack.push(currentPage); renderCategoryPage(pn); switchPage(pn) }
+        function showSubcollection(sub, parent) { navStack.push(currentPage); currentSubcollection = { id: sub.id, parent }; document.getElementById('subcollection-title').textContent = sub.name; document.getElementById('subcollection-description').innerHTML = escHtml(sub.description).replace(/\n/g, '<br>'); const backBtn = document.getElementById('subcollection-back-btn'); backBtn.onclick = () => switchPage(parent); backBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> Back to ' + (parent === 'skin' ? 'Skin Care' : parent === 'hair' ? 'Hair Care' : parent === 'body' ? 'Body Care' : 'Shop'); renderProducts(sub.products, 'subcollection-products'); switchPage('subcollection') }
+        function parseSizeNum(label) { let num = parseInt(String(label).replace(/[^0-9]/g, '')); if (isNaN(num)) return Infinity; if (String(label).includes('لتر')) num *= 1000; return num }
+        function selectSize(cid, si) { const c = document.getElementById('card-' + cid); if (!c) return; const s = c._sizes[si]; c.querySelectorAll('.size-btn').forEach((b, i) => b.classList.toggle('active', i === si)); const pc = c.querySelector('.price-current'), po = c.querySelector('.price-old'); pc.textContent = s.price + ' LE'; const op = oldPriceOf(s.price, c._product.discount == null ? 50 : c._product.discount); if (po) { if (op != null) { po.textContent = op + ' LE'; po.style.display = '' } else po.style.display = 'none' } c._selectedSize = si }
+        function createProductCard(product, index, cid) { const wc = product.contain ? 'product-img-wrap product-img-contained' : 'product-img-wrap'; const hs = product.sizes && product.sizes.length > 0; let ip; if (hs) { product.sizes.sort((a, b) => parseSizeNum(a.label) - parseSizeNum(b.label)); ip = product.sizes[0].price } else { ip = product.price } const discount = product.discount == null ? 50 : product.discount; const displayOldPrice = oldPriceOf(ip, discount); let badge = discount > 0 ? '<span class="product-badge badge-sale">-' + discount + '%</span>' : ''; let priceH = '<span class="price-current">' + ip + ' LE</span>' + (displayOldPrice != null ? '<span class="price-old">' + displayOldPrice + ' LE</span>' : ''); let btnH = `<button class="add-to-cart-btn" onclick="addToCart(${cid})"><svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Add to Cart</button>`; let sizesH = ''; if (hs) { sizesH = '<div class="size-options">'; product.sizes.forEach((s, i) => { sizesH += '<button class="size-btn' + (i === 0 ? ' active' : '') + '" onclick="selectSize(' + cid + ',' + i + ')">' + '<span class="size-btn-label">' + escHtml(s.label) + '</span><span class="size-btn-price">' + s.price + ' LE</span></button>' }); sizesH += '</div>' } const descH = product.description ? '<p class="product-desc" dir="auto">' + escHtml(product.description) + '</p>' : ''; return '<div class="product-card reveal reveal-delay-' + Math.min((index % 4) + 1, 4) + '" id="card-' + cid + '"><div class="' + wc + '"><div class="product-img" style="background-image:url(\'' + cssUrl(product.img) + '\');"></div>' + badge + '</div><div class="product-info"><h4>' + escHtml(product.name) + '</h4>' + descH + sizesH + '<div class="product-price-row"><div class="price">' + priceH + '</div>' + btnH + '</div></div></div>' }
+        function renderProducts(products, containerId) { const el = document.getElementById(containerId); if (!products.length) { el.innerHTML = catalogStatusHtml(); return } const startId = cardIdCounter; let htmlStr = ''; products.forEach((p, i) => { htmlStr += createProductCard(p, i, cardIdCounter++) }); el.innerHTML = htmlStr; let ri = startId; products.forEach(p => { const c = document.getElementById('card-' + ri); if (c) { c._product = p; c._sizes = p.sizes || null; c._productName = p.name; c._selectedSize = 0 } ri++ }) }
+        function renderSubcategories(subs, containerId, parent) { const el = document.getElementById(containerId); if (!subs.length) { el.innerHTML = catalogStatusHtml(); return } el.innerHTML = subs.map((sub, i) => '<div class="subcategory-card reveal reveal-delay-' + Math.min(i + 1, 4) + '" data-idx="' + i + '" data-parent="' + parent + '"><div class="subcategory-img-wrap"><div class="subcategory-img" style="background-image:url(\'' + cssUrl(sub.img) + '\');"></div><div class="subcategory-img-overlay"></div></div><div class="subcategory-info"><h3>' + escHtml(sub.name) + '</h3><p>' + escHtml(sub.description.replace(/\n/g, ' ').substring(0, 80)) + '...</p><span class="subcategory-count">' + sub.products.length + ' Products</span></div></div>').join('') }
+
+        /* ---------- Cart ---------- */
+        function availableCartItems() { return cart.filter(i => i && !i.unavailable) }
+        function reconcileCart(rows) {
+            // Keeps the saved cart in sync with the live catalog: updates prices/names/images and
+            // marks items whose product was deleted, hidden or whose size was removed.
+            const byId = new Map(rows.map(r => [r.id, r])); let changed = false;
+            cart.forEach(item => {
+                if (!item) return;
+                if (!item.id) { // item saved before the dashboard existed: match it by its name (no match = product no longer sold)
+                    for (const r of rows) { const sz = Array.isArray(r.sizes) ? r.sizes : []; if (sz.length) { const s = sz.find(s => item.name === r.name + ' (' + s.label + ')'); if (s) { item.id = r.id; item.size = s.label; changed = true; break } } else if (item.name === r.name) { item.id = r.id; item.size = null; changed = true; break } }
+                    if (!item.id) { if (!item.unavailable) { item.unavailable = true; changed = true } return }
+                }
+                const r = byId.get(item.id); let ok = !!r, price, name, img;
+                if (r) {
+                    const sz = Array.isArray(r.sizes) ? r.sizes : [];
+                    if (sz.length) { const s = sz.find(s => s.label === item.size); if (s) { price = Number(s.price); name = r.name + ' (' + s.label + ')' } else ok = false }
+                    else if (item.size || r.price == null) ok = false; else { price = Number(r.price); name = r.name }
+                    img = r.image_url || item.img;
+                }
+                if (!ok) { if (!item.unavailable) { item.unavailable = true; changed = true } }
+                else if (item.unavailable || item.price !== price || item.name !== name || item.img !== img) { item.price = price; item.name = name; item.img = img; delete item.unavailable; changed = true }
+            });
+            if (changed) { saveCart(); if (currentPage === 'cart') renderCartItems() }
+        }
+        function updateCartBadge() { const count = availableCartItems().length; document.getElementById('cart-badge-desktop').textContent = count; document.getElementById('cart-badge-mobile').textContent = count; const fabBadge = document.getElementById('cart-badge-fab'); if (fabBadge) fabBadge.textContent = count }
+        function showToast(msg) { const toast = document.getElementById('toast'); if (!toast._defaultText) toast._defaultText = toast.textContent; toast.textContent = msg || toast._defaultText; toast.classList.add('show'); clearTimeout(toast._timer); toast._timer = setTimeout(() => { toast.classList.remove('show') }, 2500) }
+        function addToCart(cid) { const c = document.getElementById('card-' + cid); if (!c || !c._product) return; const p = c._product; let finalName = c._productName || p.name; let finalPrice = p.price; let finalImg = p.img; let size = null; if (p.sizes && p.sizes.length > 0) { const selected = p.sizes[c._selectedSize || 0]; finalName += ' (' + selected.label + ')'; finalPrice = selected.price; size = selected.label } const item = { name: finalName, price: finalPrice, img: finalImg }; if (p.id) { item.id = p.id; item.size = size } cart.push(item); saveCart(); updateCartBadge(); showToast() }
         function removeFromCart(index) { cart.splice(index, 1); saveCart(); updateCartBadge(); renderCartItems() }
-        function renderCartItems() { const container = document.getElementById('cart-items-container'); const totalDisplay = document.getElementById('cart-total-display'); const orderInput = document.getElementById('order-details-input'); const layout = document.getElementById('cart-layout-container'); const emptyMsg = document.getElementById('empty-cart-message'); if (cart.length === 0) { layout.style.display = 'none'; emptyMsg.style.display = 'block'; return } layout.style.display = 'grid'; emptyMsg.style.display = 'none'; let total = 0; let itemsHtml = ''; let textSummary = 'Order Items:\n----------------\n'; cart.forEach((item, index) => { total += item.price; textSummary += '- ' + item.name + ' | ' + item.price + ' LE\n'; itemsHtml += `<div class="cart-item"><div class="cart-item-img" style="background-image:url('${item.img}')"></div><div class="cart-item-details"><h5>${item.name}</h5><p>${item.price} LE</p></div><button class="cart-item-remove" onclick="removeFromCart(${index})" title="Remove item"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>` }); textSummary += '\nTotal: ' + total + ' LE'; container.innerHTML = itemsHtml; totalDisplay.textContent = total + ' LE'; orderInput.value = textSummary }
+        function renderCartItems() { const container = document.getElementById('cart-items-container'); const totalDisplay = document.getElementById('cart-total-display'); const orderInput = document.getElementById('order-details-input'); const layout = document.getElementById('cart-layout-container'); const emptyMsg = document.getElementById('empty-cart-message'); const submitBtn = document.querySelector('#cart-page .btn-complete-order'); if (cart.length === 0) { layout.style.display = 'none'; emptyMsg.style.display = 'block'; return } layout.style.display = 'grid'; emptyMsg.style.display = 'none'; let total = 0; let itemsHtml = ''; let textSummary = 'Order Items:\n----------------\n'; cart.forEach((item, index) => { const na = !!item.unavailable; if (!na) { total += item.price; textSummary += '- ' + item.name + ' | ' + item.price + ' LE\n' } itemsHtml += `<div class="cart-item${na ? ' cart-item-unavailable' : ''}"><div class="cart-item-img" style="background-image:url('${cssUrl(item.img)}')"></div><div class="cart-item-details"><h5>${escHtml(item.name)}</h5><p>${na ? 'No longer available — please remove' : item.price + ' LE'}</p></div><button class="cart-item-remove" onclick="removeFromCart(${index})" title="Remove item"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>` }); textSummary += '\nTotal: ' + total + ' LE'; container.innerHTML = itemsHtml; totalDisplay.textContent = total + ' LE'; orderInput.value = textSummary; if (submitBtn) submitBtn.disabled = availableCartItems().length === 0 }
         function openCart() { renderCartItems(); switchPage('cart') }
         document.addEventListener('click', e => { const c = e.target.closest('.subcategory-card'); if (c) { const idx = parseInt(c.dataset.idx), par = c.dataset.parent; let d; if (par === 'skin') d = skinSubcategories; else if (par === 'hair') d = hairSubcategories; else d = bodySubcategories; if (d[idx]) showSubcollection(d[idx], par) } });
         function initScrollReveal() { const obs = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target) } }) }, { threshold: .08, rootMargin: '0px 0px -40px 0px' }); document.querySelectorAll('.reveal:not(.visible)').forEach(el => obs.observe(el)) }
-        document.addEventListener('DOMContentLoaded', () => { history.replaceState({ page: 'home' }, '', '#home'); renderProducts(bestSellers, 'best-sellers-grid'); updateCartBadge(); switchPage('home'); setTimeout(initScrollReveal, 150) });
+        document.addEventListener('DOMContentLoaded', () => {
+            history.replaceState({ page: 'home' }, '', '#home'); updateCartBadge(); switchPage('home'); startCatalog(); setTimeout(initScrollReveal, 150);
+            const form = document.querySelector('#cart-page form');
+            if (form) form.addEventListener('submit', e => { renderCartItems(); if (availableCartItems().length === 0) { e.preventDefault(); showToast('Your cart has no available items') } });
+        });
     </script>
 </body>
 

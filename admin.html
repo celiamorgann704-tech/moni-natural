@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Moni Natural | Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin/admin.css">
+</head>
+
+<body>
+    <div id="offline-banner" class="offline-banner" hidden>You are offline — changes can't be saved until your internet connection is back.</div>
+
+    <!-- Startup -->
+    <section id="view-boot" class="auth-screen">
+        <div class="auth-card">
+            <div class="brand-mark">Moni Natural</div>
+            <div class="spinner spinner-lg"></div>
+            <p class="muted" id="boot-message">Loading dashboard…</p>
+            <button class="btn btn-primary" id="boot-retry" hidden>Try again</button>
+        </div>
+    </section>
+
+    <!-- Supabase not configured -->
+    <section id="view-config" class="auth-screen" hidden>
+        <div class="auth-card">
+            <div class="brand-mark">Moni Natural</div>
+            <h1>Dashboard not connected yet</h1>
+            <p class="muted">Open <code>config.js</code> and fill in your Supabase <b>Project URL</b> and <b>Publishable key</b>, then publish the site again. The step-by-step guide is in <code>SETUP.md</code>.</p>
+        </div>
+    </section>
+
+    <!-- Login -->
+    <section id="view-login" class="auth-screen" hidden>
+        <form class="auth-card" id="login-form" novalidate>
+            <div class="brand-mark">Moni Natural</div>
+            <h1>Admin sign in</h1>
+            <p class="muted">Manage your products and collections.</p>
+            <div class="alert alert-error" id="login-error" hidden></div>
+            <div class="alert alert-success" id="login-info" hidden></div>
+            <label class="field">
+                <span>Email</span>
+                <input type="email" id="login-email" autocomplete="username" required>
+            </label>
+            <label class="field" id="login-password-field">
+                <span>Password</span>
+                <input type="password" id="login-password" autocomplete="current-password" required>
+            </label>
+            <button class="btn btn-primary btn-block" type="submit" id="login-submit">Sign in</button>
+            <button class="btn-link" type="button" id="forgot-toggle">Forgot your password?</button>
+        </form>
+    </section>
+
+    <!-- Set new password (after clicking the reset e-mail link) -->
+    <section id="view-reset" class="auth-screen" hidden>
+        <form class="auth-card" id="reset-form" novalidate>
+            <div class="brand-mark">Moni Natural</div>
+            <h1>Choose a new password</h1>
+            <div class="alert alert-error" id="reset-error" hidden></div>
+            <label class="field">
+                <span>New password (at least 8 characters)</span>
+                <input type="password" id="reset-password" autocomplete="new-password" required minlength="8">
+            </label>
+            <label class="field">
+                <span>Repeat new password</span>
+                <input type="password" id="reset-password2" autocomplete="new-password" required minlength="8">
+            </label>
+            <button class="btn btn-primary btn-block" type="submit" id="reset-submit">Save new password</button>
+        </form>
+    </section>
+
+    <!-- Main app -->
+    <div id="view-app" class="app" hidden>
+        <aside class="sidebar">
+            <div class="sidebar-brand">Moni Natural<span>Admin</span></div>
+            <nav class="nav">
+                <button class="nav-item" data-view="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
+                <button class="nav-item" data-view="products"><svg viewBox="0 0 24 24"><path d="M20.6 7.4 12 3 3.4 7.4 12 12l8.6-4.6Z"/><path d="M3.4 7.4V16.6L12 21l8.6-4.4V7.4"/><path d="M12 12v9"/></svg><span>Products</span></button>
+                <button class="nav-item" data-view="collections"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>Collections</span></button>
+            </nav>
+            <div class="sidebar-footer">
+                <a class="nav-item" href="index.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg><span>View shop</span></a>
+                <div class="user-email" id="user-email"></div>
+                <button class="nav-item" id="logout-btn"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Log out</span></button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <!-- Overview -->
+            <section class="view" id="section-overview">
+                <header class="page-head">
+                    <div>
+                        <div class="eyebrow">Dashboard</div>
+                        <h2>Welcome back</h2>
+                    </div>
+                    <button class="btn btn-primary" data-action="new-product"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add new product</button>
+                </header>
+                <div class="stats" id="stats"></div>
+                <div class="panel">
+                    <h3 class="panel-title">Products by category</h3>
+                    <div class="cat-breakdown" id="cat-breakdown"></div>
+                </div>
+            </section>
+
+            <!-- Products -->
+            <section class="view" id="section-products" hidden>
+                <header class="page-head">
+                    <div>
+                        <div class="eyebrow">Catalog</div>
+                        <h2>Products</h2>
+                    </div>
+                    <button class="btn btn-primary" data-action="new-product"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add new product</button>
+                </header>
+                <div class="toolbar">
+                    <div class="search">
+                        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input type="search" id="search" placeholder="Search products…" dir="auto" aria-label="Search products">
+                    </div>
+                    <select id="status-filter" aria-label="Filter by visibility">
+                        <option value="all">All products</option>
+                        <option value="active">Visible in shop</option>
+                        <option value="inactive">Hidden from shop</option>
+                    </select>
+                </div>
+                <div class="chips" id="category-chips"></div>
+                <div class="result-count" id="result-count"></div>
+                <div class="product-list" id="product-list"></div>
+            </section>
+
+            <!-- Collections -->
+            <section class="view" id="section-collections" hidden>
+                <header class="page-head">
+                    <div>
+                        <div class="eyebrow">Catalog</div>
+                        <h2>Collections</h2>
+                        <p class="muted">The groups shown inside Skin Care, Hair Care and Body Care. Baby Care and Best Sellers show their products directly.</p>
+                    </div>
+                </header>
+                <div id="collections-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Product editor -->
+    <div class="modal" id="product-modal" hidden>
+        <div class="modal-backdrop" data-close></div>
+        <form class="modal-card modal-wide" id="product-form" novalidate>
+            <header class="modal-head">
+                <h3 id="product-modal-title">Edit product</h3>
+                <button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </header>
+            <div class="modal-body">
+                <div class="alert alert-error" id="product-form-error" hidden></div>
+                <div class="form-grid">
+                    <div class="form-col">
+                        <div class="form-section">
+                            <h4>Photo</h4>
+                            <div class="image-picker">
+                                <div class="image-preview" id="pf-image-preview"><span>No photo</span></div>
+                                <div class="image-actions">
+                                    <label class="btn btn-outline">
+                                        <input type="file" id="pf-image-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                                        <span id="pf-image-btn-text">Upload photo</span>
+                                    </label>
+                                    <button type="button" class="btn btn-ghost" id="pf-image-remove">Remove photo</button>
+                                    <p class="hint">JPG, PNG, WebP or GIF. Big phone photos are resized automatically.</p>
+                                    <div class="field-error" id="err-image"></div>
+                                </div>
+                            </div>
+                            <label class="check"><input type="checkbox" id="pf-contain"> <span>Show the whole photo (no cropping)</span></label>
+                        </div>
+                        <div class="form-section">
+                            <h4>Visibility</h4>
+                            <label class="switch-row"><input type="checkbox" id="pf-active"><span class="switch"></span><span><b>Visible in shop</b><small>Turn off to hide the product without deleting it.</small></span></label>
+                            <label class="switch-row"><input type="checkbox" id="pf-bestseller"><span class="switch"></span><span><b>Best Seller</b><small>Also show it in "Most Loved Products" on the home page.</small></span></label>
+                            <label class="field field-inline"><span>Display order</span><input type="number" id="pf-order" step="1" inputmode="numeric"></label>
+                            <p class="hint">Lower numbers appear first.</p>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-section">
+                            <h4>Details</h4>
+                            <label class="field"><span>Product name *</span><textarea id="pf-name" rows="2" dir="auto"></textarea></label>
+                            <div class="field-error" id="err-name"></div>
+                            <label class="field"><span>Description <small>(optional, shown under the name)</small></span><textarea id="pf-description" rows="3" dir="auto"></textarea></label>
+                        </div>
+                        <div class="form-section">
+                            <h4>Where it appears</h4>
+                            <label class="field"><span>Category *</span>
+                                <select id="pf-category">
+                                    <option value="skin">Skin Care</option>
+                                    <option value="hair">Hair Care</option>
+                                    <option value="body">Body Care</option>
+                                    <option value="baby">Baby Care</option>
+                                    <option value="">No category — only in Best Sellers</option>
+                                </select>
+                            </label>
+                            <div id="pf-collections-wrap">
+                                <div class="field-label">Collections *</div>
+                                <div class="collection-checks" id="pf-collections"></div>
+                            </div>
+                            <div class="field-error" id="err-category"></div>
+                        </div>
+                        <div class="form-section">
+                            <h4>Price</h4>
+                            <div class="segmented" role="radiogroup">
+                                <label><input type="radio" name="pf-pricing" value="single"><span>One price</span></label>
+                                <label><input type="radio" name="pf-pricing" value="sizes"><span>Several sizes</span></label>
+                            </div>
+                            <div id="pf-single-wrap">
+                                <label class="field field-inline"><span>Price (LE) *</span><input type="number" id="pf-price" min="0" step="0.01" inputmode="decimal"></label>
+                            </div>
+                            <div id="pf-sizes-wrap">
+                                <div class="sizes-head"><span>Size</span><span>Price (LE)</span><span></span></div>
+                                <div id="pf-sizes"></div>
+                                <button type="button" class="btn btn-outline btn-sm" id="pf-add-size"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add size</button>
+                                <p class="hint">Example: <span dir="rtl">250 مل</span> — 110. Sizes are shown smallest first.</p>
+                            </div>
+                            <div class="field-error" id="err-price"></div>
+                            <label class="field field-inline"><span>Discount badge (%)</span><input type="number" id="pf-discount" min="0" max="90" step="1" inputmode="numeric"></label>
+                            <p class="hint">The crossed-out old price is calculated from this. 0 = no badge and no old price.</p>
+                            <div class="price-preview" id="pf-price-preview"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn btn-danger-ghost" id="pf-delete">Delete product</button>
+                <div class="spacer"></div>
+                <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="pf-save">Save product</button>
+            </footer>
+        </form>
+    </div>
+
+    <!-- Collection editor -->
+    <div class="modal" id="collection-modal" hidden>
+        <div class="modal-backdrop" data-close></div>
+        <form class="modal-card" id="collection-form" novalidate>
+            <header class="modal-head">
+                <h3 id="collection-modal-title">Edit collection</h3>
+                <button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </header>
+            <div class="modal-body">
+                <div class="alert alert-error" id="collection-form-error" hidden></div>
+                <div class="image-picker">
+                    <div class="image-preview" id="cf-image-preview"><span>No photo</span></div>
+                    <div class="image-actions">
+                        <label class="btn btn-outline">
+                            <input type="file" id="cf-image-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                            <span>Upload photo</span>
+                        </label>
+                        <div class="field-error" id="err-cf-image"></div>
+                    </div>
+                </div>
+                <label class="field"><span>Category</span>
+                    <select id="cf-category">
+                        <option value="skin">Skin Care</option>
+                        <option value="hair">Hair Care</option>
+                        <option value="body">Body Care</option>
+                    </select>
+                </label>
+                <label class="field"><span>Collection name *</span><input type="text" id="cf-name" dir="auto"></label>
+                <div class="field-error" id="err-cf-name"></div>
+                <label class="field"><span>Description</span><textarea id="cf-description" rows="4" dir="auto"></textarea></label>
+                <label class="field field-inline"><span>Display order</span><input type="number" id="cf-order" step="1" inputmode="numeric"></label>
+                <label class="switch-row"><input type="checkbox" id="cf-active"><span class="switch"></span><span><b>Visible in shop</b><small>Collections without visible products are hidden automatically.</small></span></label>
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn btn-danger-ghost" id="cf-delete">Delete collection</button>
+                <div class="spacer"></div>
+                <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="cf-save">Save collection</button>
+            </footer>
+        </form>
+    </div>
+
+    <!-- Confirm dialog -->
+    <div class="modal" id="confirm-modal" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card modal-small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+            <div class="modal-body">
+                <h3 id="confirm-title"></h3>
+                <p id="confirm-text" class="muted"></p>
+            </div>
+            <footer class="modal-foot">
+                <div class="spacer"></div>
+                <button type="button" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-ok">Delete</button>
+            </footer>
+        </div>
+    </div>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script src="config.js"></script>
+    <script src="js/vendor/supabase.js"></script>
+    <script src="admin/admin.js"></script>
+</body>
+
+</html>
