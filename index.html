@@ -2865,12 +2865,13 @@
     </a>
 
     <script src="config.js"></script>
+    <script src="js/config-fix.js"></script>
     <script src="js/catalog-data.js"></script>
     <script>
         /* ---------- Product catalog (loaded from Supabase; built-in data only until Supabase is configured) ---------- */
         let skinSubcategories = [], hairSubcategories = [], bodySubcategories = [], babyProducts = [], bestSellers = [];
         const CATALOG_CACHE_KEY = 'moni_catalog_cache_v1';
-        let catalogState = 'loading', catalogIsLive = false, catalogRowsJson = '', currentSubcollection = null;
+        let catalogState = 'loading', catalogError = null, catalogIsLive = false, catalogRowsJson = '', currentSubcollection = null;
 
         function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
         function cssUrl(u) { return String(u || '').replace(/["'\\()\s<>]/g, m => encodeURIComponent(m)) }
@@ -2882,7 +2883,7 @@
             const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
             try {
                 const r = await fetch(c.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/' + path, { headers, signal: ctrl.signal, cache: 'no-store' });
-                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (!r.ok) { let body = ''; try { body = await r.text() } catch (e) { } const err = new Error('HTTP ' + r.status + ' ' + body.slice(0, 200)); err.status = r.status; err.body = body; throw err }
                 return await r.json();
             } finally { clearTimeout(timer) }
         }
@@ -2908,8 +2909,9 @@
         }
         function catalogStatusHtml() {
             if (catalogState === 'loading') return '<div class="catalog-status">Loading products…</div>';
-            if (catalogState === 'error') return '<div class="catalog-status">We couldn\'t load the products. Please check your internet connection.<br><button class="btn-primary" onclick="loadCatalog()">Try again</button></div>';
-            return '<div class="catalog-status">No products here yet.</div>';
+            const detail = catalogError ? '<br><small dir="rtl" style="display:block;opacity:.75;margin-top:8px">' + escHtml(catalogError) + '</small>' : '';
+            if (catalogState === 'error') return '<div class="catalog-status">We couldn\'t load the products.' + detail + '<br><button class="btn-primary" onclick="loadCatalog()">Try again</button></div>';
+            return '<div class="catalog-status">No products here yet.' + detail + '</div>';
         }
         function refreshVisibleCatalog() {
             renderProducts(bestSellers, 'best-sellers-grid');
@@ -2922,8 +2924,20 @@
             updateCartBadge();
             setTimeout(initScrollReveal, 60);
         }
+        function explainCatalogError(err) {
+            // A short reason (in Arabic, for the shop owner) shown under the error message.
+            const s = err && err.status, b = String((err && err.body) || '');
+            if (err && err.name === 'AbortError') return 'Supabase مردّش خلال 15 ثانية — غالبًا المشروع متوقف (Paused). افتح Supabase واضغط Resume project.';
+            if (!s) return navigator.onLine === false ? 'مفيش إنترنت.' : 'مش قادر يوصل لـ Supabase — اتأكد إن SUPABASE_URL في config.js هو الـ Project URL الصح (https://xxxx.supabase.co) وإن المشروع مش متوقف (Paused).';
+            if (s === 401 || s === 403) return /secret/i.test(b) ? 'حاطط Secret key في config.js — لازم الـ Publishable key.' : 'المفتاح SUPABASE_PUBLISHABLE_KEY في config.js غلط أو ناقص، أو مش تبع نفس المشروع اللي في SUPABASE_URL. انسخه تاني من Project Settings → API Keys. (HTTP ' + s + ')';
+            if (s === 404 || /PGRST20[25]|42P01|does not exist|schema cache/i.test(b)) return 'الجداول مش موجودة في Supabase — شغّل supabase/01_schema.sql ثم 02_seed_products.sql في SQL Editor (في نفس المشروع اللي رابطه في config.js). (HTTP ' + s + ')';
+            if (/42501|permission denied/i.test(b)) return 'Supabase رفض القراءة (permission denied) — شغّل supabase/01_schema.sql تاني. (HTTP ' + s + ')';
+            if (s === 540 || s === 503 || s === 502) return 'مشروع Supabase متوقف أو بيصحى — افتح Supabase واضغط Resume project. (HTTP ' + s + ')';
+            return 'خطأ من Supabase: HTTP ' + s;
+        }
         async function loadCatalog() {
             if (!supabaseConfigured()) { applyBundled(); catalogState = 'ready'; refreshVisibleCatalog(); return }
+            if (window.MONI_CONFIG_PROBLEM) { catalogError = window.MONI_CONFIG_PROBLEM.ar; catalogState = 'error'; refreshVisibleCatalog(); return }
             if (catalogState === 'error') { catalogState = 'loading'; refreshVisibleCatalog() }
             try {
                 const [products, subs] = await Promise.all([
@@ -2931,12 +2945,14 @@
                     supabaseGet('subcategories?select=id,category,name,description,image_url,sort_order&is_active=eq.true&order=sort_order.asc,name.asc')
                 ]);
                 const json = JSON.stringify([products, subs]);
+                catalogError = products.length ? null : 'قاعدة البيانات فاضية — شغّل supabase/02_seed_products.sql في SQL Editor، أو اتأكد إن المنتجات Visible in shop من لوحة التحكم.';
                 catalogIsLive = true;
                 reconcileCart(products);
                 try { localStorage.setItem(CATALOG_CACHE_KEY, json) } catch (e) { }
                 if (json !== catalogRowsJson || catalogState !== 'ready') { catalogRowsJson = json; applyRows(products, subs); catalogState = 'ready'; refreshVisibleCatalog() } else updateCartBadge();
             } catch (err) {
                 console.error('Moni Natural: could not load products', err);
+                catalogError = explainCatalogError(err);
                 if (catalogState !== 'ready') { catalogState = 'error'; refreshVisibleCatalog() }
             }
         }
